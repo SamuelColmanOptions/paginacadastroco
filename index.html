@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Curso | Cadastro</title>
+    <link rel="shortcut icon" href="favi.png" type="image/x-icon">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --brand: #0F2A29;
+            --brand2: #122D32;
+            --text: #fff;
+            --muted: #c9d3d2;
+            --accent: #1B8A79;
+            --card: rgba(255, 255, 255, .06);
+            --radius: 18px;
+            --shadow: 0 20px 60px rgba(0, 0, 0, .35)
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        html,
+        body {
+            height: 100%
+        }
+
+        body {
+            margin: 0;
+            font-family: Inter, system-ui, sans-serif;
+            color: var(--text);
+            background: linear-gradient(120deg, rgba(15, 42, 41, .92), rgba(15, 42, 41, 0)), url("bg.png") center/cover no-repeat;
+            display: grid;
+            place-items: center;
+            padding: 24px;
+        }
+
+        .card {
+            width: 100%;
+            max-width: 480px;
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 26px;
+            border: 1px solid rgba(255, 255, 255, .08);
+            backdrop-filter: blur(6px)
+        }
+
+        h1 {
+            margin: 0 0 6px;
+            font-size: 24px
+        }
+
+        p.muted {
+            margin: 0 0 18px;
+            color: var(--muted);
+            font-size: 14px
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            margin: 12px 0 6px
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, .18);
+            background: rgba(0, 0, 0, .25);
+            color: #fff;
+            outline: none
+        }
+
+        input:focus {
+            border-color: rgba(27, 138, 121, .6);
+            box-shadow: 0 0 0 3px rgba(27, 138, 121, .22)
+        }
+
+        button {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 0;
+            cursor: pointer;
+            font-weight: 700;
+            background: var(--accent);
+            color: #fff;
+            margin-top: 16px
+        }
+
+        .row {
+            display: flex;
+            gap: 10px
+        }
+
+        .msg {
+            margin-top: 12px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            font-size: 14px;
+            display: none
+        }
+
+        .ok {
+            display: block;
+            background: rgba(27, 138, 121, .15);
+            border: 1px solid rgba(27, 138, 121, .35)
+        }
+
+        .err {
+            display: block;
+            background: rgba(255, 107, 107, .15);
+            border: 1px solid rgba(255, 107, 107, .35)
+        }
+
+        .ghost {
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, .18)
+        }
+    </style>
+</head>
+
+<body>
+    <div class="card">
+        <h1>Criar conta</h1>
+        <p class="muted">Preencha seus dados para acessar a plataforma.</p>
+
+        <label for="name">Nome completo</label>
+        <input id="name" type="text" placeholder="Seu nome" />
+
+        <label for="email">E-mail</label>
+        <input id="email" type="email" placeholder="voce@exemplo.com" />
+
+        <div class="row">
+            <div style="flex:1">
+                <label for="password">Senha</label>
+                <input id="password" type="password" placeholder="mínimo 6 caracteres" />
+            </div>
+            <div style="flex:1">
+                <label for="confirm">Confirmar</label>
+                <input id="confirm" type="password" placeholder="repita a senha" />
+            </div>
+        </div>
+
+        <button id="create">Criar conta</button>
+        <button id="to-login" class="ghost">Já tenho conta</button>
+
+        <div id="msg" class="msg"></div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-app.js";
+        import {
+            getAuth, setPersistence, browserLocalPersistence,
+            createUserWithEmailAndPassword, updateProfile, sendEmailVerification
+        } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
+
+        // MESMO config do login
+        const firebaseConfig = {
+            apiKey: "AIzaSyB_GBND6HSUfqxIxYld0Fbd92BvEOSVDOw",
+            authDomain: "optionscurso-de1bd.firebaseapp.com",
+            projectId: "optionscurso-de1bd",
+            storageBucket: "optionscurso-de1bd.firebasestorage.app",
+            messagingSenderId: "268459192959",
+            appId: "1:268459192959:web:8b82d88dbc70dd546b854a",
+            measurementId: "G-WSVEKCLKNR"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        await setPersistence(auth, browserLocalPersistence);
+
+        const $ = (s) => document.querySelector(s);
+        const msg = $('#msg');
+        function show(type, text) { msg.className = `msg ${type === 'error' ? 'err' : 'ok'}`; msg.textContent = text; msg.style.display = 'block'; }
+        function clearMsg() { msg.style.display = 'none'; }
+
+        const mapError = (code) => {
+            switch (code) {
+                case 'auth/email-already-in-use': return 'Este e-mail já está em uso.';
+                case 'auth/invalid-email': return 'E-mail inválido.';
+                case 'auth/weak-password': return 'Senha fraca (mínimo 6 caracteres).';
+                case 'auth/network-request-failed': return 'Falha de rede. Verifique sua conexão.';
+                default: return 'Não foi possível criar a conta.';
+            }
+        };
+
+        $('#to-login').onclick = () => location.href = 'login.html'; // ajuste se o nome do arquivo for outro
+
+        $('#create').onclick = async () => {
+            clearMsg();
+            const btn = $('#create');
+            const name = $('#name').value.trim();
+            const email = $('#email').value.trim();
+            const pass = $('#password').value;
+            const conf = $('#confirm').value;
+
+            if (!name) return show('error', 'Informe seu nome.');
+            if (!email) return show('error', 'Informe seu e-mail.');
+            if (pass.length < 6) return show('error', 'A senha deve ter pelo menos 6 caracteres.');
+            if (pass !== conf) return show('error', 'As senhas não conferem.');
+
+            btn.disabled = true; const old = btn.textContent; btn.textContent = 'Criando...';
+
+            try {
+                // 1) Cria usuário
+                const cred = await createUserWithEmailAndPassword(auth, email, pass);
+
+                // 2) Define o displayName
+                await updateProfile(cred.user, { displayName: name });
+
+                // 3) (Opcional) Envia e-mail de verificação
+                try { await sendEmailVerification(cred.user); } catch { }
+
+                show('ok', 'Conta criada! Redirecionando...');
+                setTimeout(() => location.href = '/Cadastro/index.html', 600);
+            } catch (err) {
+                console.error(err);
+                show('error', mapError(err.code));
+            } finally {
+                btn.disabled = false; btn.textContent = old;
+            }
+        };
+    </script>
+</body>
+
+</html>
